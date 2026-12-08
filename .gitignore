@@ -1,0 +1,7 @@
+dist/
+*.o
+*.sys
+*.exe
+*.log
+*.dmp
+*.pdb
