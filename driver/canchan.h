@@ -1,5 +1,5 @@
-#ifndef RT81_A32_ENABLER_H
-#define RT81_A32_ENABLER_H
+#ifndef CANCHAN_H
+#define CANCHAN_H
 
 #ifdef _KERNEL_MODE
 #include <stdint.h>
@@ -23,20 +23,20 @@ typedef void      VOID, *PVOID;
 #include <stdint.h>
 #endif
 
-#define RT81_A32_DEVICE_NAME     L"\\Device\\Rt81A32Enabler"
-#define RT81_A32_DOS_DEVICE_NAME L"\\DosDevices\\Rt81A32Enabler"
-#define RT81_A32_USER_PATH       L"\\\\.\\Rt81A32Enabler"
+#define CANCHAN_DEVICE_NAME     L"\\Device\\Canchan"
+#define CANCHAN_DOS_DEVICE_NAME L"\\DosDevices\\Canchan"
+#define CANCHAN_USER_PATH       L"\\\\.\\Canchan"
 
-#define IOCTL_RT81_A32_GET_STATUS \
+#define IOCTL_CANCHAN_GET_STATUS \
     CTL_CODE(FILE_DEVICE_UNKNOWN, 0x801, METHOD_BUFFERED, FILE_READ_ACCESS)
 
-#define RT81_PATCH_BIT_RESTORE_TRAP     (1u << 0) /* KiRestoreFromTrapFrame (P2/P3) */
-#define RT81_PATCH_BIT_CTX_TO_KFRAMES   (1u << 1) /* KeContextToKframes (P4 NtContinue) */
-#define RT81_PATCH_BIT_UNDEF_PC         (1u << 2) /* KiUndefinedInstructionException (A32 UNDEF PC) */
-#define RT81_PATCH_BIT_ENABLE_VFP       (1u << 3) /* KiEnableVfp (A32 lazy VFP return) */
-#define RT81_PATCH_BIT_CTX_FROM_KFRAMES (1u << 4) /* KeContextFromKframes (clear Pc bit0 when T=0) */
+#define CANCHAN_PATCH_BIT_RESTORE_TRAP     (1u << 0) /* KiRestoreFromTrapFrame (P2/P3) */
+#define CANCHAN_PATCH_BIT_CTX_TO_KFRAMES   (1u << 1) /* KeContextToKframes (P4 NtContinue) */
+#define CANCHAN_PATCH_BIT_UNDEF_PC         (1u << 2) /* KiUndefinedInstructionException (A32 UNDEF PC) */
+#define CANCHAN_PATCH_BIT_ENABLE_VFP       (1u << 3) /* KiEnableVfp (A32 lazy VFP return) */
+#define CANCHAN_PATCH_BIT_CTX_FROM_KFRAMES (1u << 4) /* KeContextFromKframes (clear Pc bit0 when T=0) */
 
-typedef struct _RT81_A32_STATUS {
+typedef struct _CANCHAN_STATUS {
     ULONG StructSize;
     ULONG MajorVersion;
     ULONG MinorVersion;
@@ -55,6 +55,6 @@ typedef struct _RT81_A32_STATUS {
     ULONG RvaEnableVfpCave;
     ULONG RvaCtxFromKframesSite;
     ULONG RvaCtxFromKframesCave;
-} RT81_A32_STATUS, *PRT81_A32_STATUS;
+} CANCHAN_STATUS, *PCANCHAN_STATUS;
 
-#endif /* RT81_A32_ENABLER_H */
+#endif /* CANCHAN_H */

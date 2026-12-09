@@ -1,4 +1,4 @@
-# RT81-A32-Enabler
+# Canchan
 
 Windows RT 8.1 (`ARMNT 6.3.9600`, Surface RT 等) 上で **ユーザーモード ARMv7 A32 (`CPSR.T = 0`) 命令実行** を有効化するためのカーネルモードドライバ（検証・開発用途）および動作確認プローブです。
 
@@ -34,24 +34,25 @@ Windows RT 8.1 (`ARMNT 6.3.9600`, Surface RT 等) 上で **ユーザーモード
 ## ビルド方法（Linux + `llvm-mingw`）
 
 ```bash
-make
+make clean && make
 ```
 
 生成物：
-- `dist/rt81_a32_enabler.sys`（ARMNT Native 6.3 / PE CheckSum 自動計算 / VFP・NEON・`sdiv`/`udiv` 命令ゼロ検証済み）
-- `dist/rt81_a32_probe.exe`（P1〜P5 A32 カーネル挙動プローブ＋ドライバ状態照会 IOCTL）
+- `dist/canchan.sys`（ARMNT Native 6.3 / PE CheckSum 自動計算 / VFP・NEON・`sdiv`/`udiv` 命令ゼロ検証済み）
+- `dist/canchan_probe.exe`（P1〜P5 A32 カーネル挙動プローブ＋ドライバ状態照会 IOCTL）
+- `dist/canchan_ctl.bat`（Windows RT `cmd.exe` 向け CRLF 改行の制御スクリプト）
 
 ## 実機での使い方（Windows RT 8.1 管理者コマンドプロンプト）
 
-`dist/rt81_a32_enabler.sys`、`dist/rt81_a32_probe.exe`、`scripts/rt81_a32_driver_ctl.cmd` を同一フォルダに配置し、以下を実行します：
+`dist/canchan.sys`、`dist/canchan_probe.exe`、`dist/canchan_ctl.bat` を同一フォルダに配置し、以下を実行します：
 
 ```cmd
-rt81_a32_driver_ctl.cmd start
-rt81_a32_driver_ctl.cmd test
+canchan_ctl.bat start
+canchan_ctl.bat test
 ```
 
 終了時（パッチをすべて原状復帰してアンロード）：
 
 ```cmd
-rt81_a32_driver_ctl.cmd stop
+canchan_ctl.bat stop
 ```

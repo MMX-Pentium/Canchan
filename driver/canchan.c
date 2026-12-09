@@ -1,5 +1,5 @@
 /*
- * rt81_a32_enabler.c — Windows RT 8.1 (ARMNT 6.3.9600) User-Mode A32 (T=0) Enabler Driver
+ * canchan.c — Canchan: Windows RT 8.1 (ARMNT 6.3.9600) User-Mode A32 (T=0) Enabler Driver
  *
  * Enables ARMv7 A32 (CPSR.T = 0) user-mode execution on Windows RT 8.1 for WinCE ARMv4
  * compatibility (Issue #58) by patching the Thumb-only ISA mode enforcement in ntoskrnl.exe:
@@ -22,12 +22,12 @@
  *   Windows RT 8.1 ARM32 includes Kernel Patch Protection (PatchGuard / BugCheck 0x109).
  *   Boot with `bcdedit /debug on` (standard Microsoft kernel-debugging mode) so PatchGuard
  *   is officially inactive during testing. This driver does NOT bypass DSE or PatchGuard.
- *   All patches are cleanly restored on DriverUnload (`sc stop Rt81A32`).
+ *   All patches are cleanly restored on DriverUnload (`sc stop Canchan`).
  */
 
 #define _KERNEL_MODE 1
 #include <stddef.h>
-#include "rt81_a32_enabler.h"
+#include "canchan.h"
 
 /* ---- Exact PDB-verified ARMNT (6.3.9600) WDM definitions ---- */
 #define TRUE  ((BOOLEAN)1)
@@ -546,7 +546,7 @@ static void UnmapPatchEntry(PATCH_ENTRY *e)
 }
 
 /* Global driver state */
-static RT81_A32_STATUS g_Status;
+static CANCHAN_STATUS g_Status;
 static PATCH_ENTRY     g_CaveEntries[6];
 static ULONG           g_CaveCount = 0;
 static PATCH_ENTRY     g_SiteEntries[8];
@@ -648,14 +648,14 @@ static NTSTATUS PrepareAndApplyPatches(void)
     RtlPcToFileHeader((PVOID)&KeIpiGenericCall, &ntBase);
     if (!ntBase) {
         DbgPrintEx(DPFLTR_IHVDRIVER_ID, DPFLTR_ERROR_LEVEL,
-                   "[Rt81A32] RtlPcToFileHeader failed!\n");
+                   "[Canchan] RtlPcToFileHeader failed!\n");
         return STATUS_NOT_FOUND;
     }
     g_Status.KernelBase = (ULONG)(ULONG_PTR)ntBase;
 
     if (!LocateKernelTextSection(ntBase, &textVa, &textSize) || textSize < 0x10000u) {
         DbgPrintEx(DPFLTR_IHVDRIVER_ID, DPFLTR_ERROR_LEVEL,
-                   "[Rt81A32] Failed to locate ntoskrnl .text section (base=0x%08X)\n",
+                   "[Canchan] Failed to locate ntoskrnl .text section (base=0x%08X)\n",
                    (unsigned)g_Status.KernelBase);
         return STATUS_NOT_FOUND;
     }
@@ -676,7 +676,7 @@ static NTSTATUS PrepareAndApplyPatches(void)
         hits = FindMaskedPatternUnique(textVa, textSize, pat1, msk1, sizeof(pat1), &off1);
         if (hits != 1) {
             DbgPrintEx(DPFLTR_IHVDRIVER_ID, DPFLTR_ERROR_LEVEL,
-                       "[Rt81A32] KiRestoreFromTrapFrame pattern hits=%lu (need 1)\n",
+                       "[Canchan] KiRestoreFromTrapFrame pattern hits=%lu (need 1)\n",
                        (unsigned long)hits);
             return STATUS_NOT_FOUND;
         }
@@ -697,7 +697,7 @@ static NTSTATUS PrepareAndApplyPatches(void)
         hits = FindMaskedPatternUnique(textVa, textSize, pat2, msk2, sizeof(pat2), &off2);
         if (hits != 1) {
             DbgPrintEx(DPFLTR_IHVDRIVER_ID, DPFLTR_ERROR_LEVEL,
-                       "[Rt81A32] KeContextToKframes pattern hits=%lu (need 1)\n",
+                       "[Canchan] KeContextToKframes pattern hits=%lu (need 1)\n",
                        (unsigned long)hits);
             return STATUS_NOT_FOUND;
         }
@@ -721,7 +721,7 @@ static NTSTATUS PrepareAndApplyPatches(void)
         KCopyBytes(p1b->Patched,  kNop4, 4);
         g_Status.RvaRestoreTrapOrr = textRva + off1 + 0x16u;
 
-        g_Status.AppliedPatchMask |= RT81_PATCH_BIT_RESTORE_TRAP;
+        g_Status.AppliedPatchMask |= CANCHAN_PATCH_BIT_RESTORE_TRAP;
     }
 
     /*
@@ -751,7 +751,7 @@ static NTSTATUS PrepareAndApplyPatches(void)
         if (!FindTrapZeroCave(textVa, textSize, off2 + 0x10u, 20u,
                               usedCaveStart, usedCaveEnd, usedCaveCount, &caveOff)) {
             DbgPrintEx(DPFLTR_IHVDRIVER_ID, DPFLTR_ERROR_LEVEL,
-                       "[Rt81A32] No cave found for KeContextToKframes Stub 2!\n");
+                       "[Canchan] No cave found for KeContextToKframes Stub 2!\n");
             return STATUS_NOT_FOUND;
         }
         {
@@ -788,7 +788,7 @@ static NTSTATUS PrepareAndApplyPatches(void)
                 ++usedCaveCount;
                 g_Status.RvaCtxToKframesOrr  = textRva + off2 + 0x10u;
                 g_Status.RvaCtxToKframesCave = textRva + caveOff;
-                g_Status.AppliedPatchMask |= RT81_PATCH_BIT_CTX_TO_KFRAMES;
+                g_Status.AppliedPatchMask |= CANCHAN_PATCH_BIT_CTX_TO_KFRAMES;
             }
         }
     }
@@ -844,7 +844,7 @@ static NTSTATUS PrepareAndApplyPatches(void)
                     ++usedCaveCount;
                     g_Status.RvaUndefPcSite = textRva + off3 + 0x12u;
                     g_Status.RvaUndefPcCave = textRva + caveOff;
-                    g_Status.AppliedPatchMask |= RT81_PATCH_BIT_UNDEF_PC;
+                    g_Status.AppliedPatchMask |= CANCHAN_PATCH_BIT_UNDEF_PC;
                 }
             }
         }
@@ -899,7 +899,7 @@ static NTSTATUS PrepareAndApplyPatches(void)
                     ++usedCaveCount;
                     g_Status.RvaEnableVfpSite = textRva + off4 + 0x0Au;
                     g_Status.RvaEnableVfpCave = textRva + caveOff;
-                    g_Status.AppliedPatchMask |= RT81_PATCH_BIT_ENABLE_VFP;
+                    g_Status.AppliedPatchMask |= CANCHAN_PATCH_BIT_ENABLE_VFP;
                 }
             }
         }
@@ -972,7 +972,7 @@ static NTSTATUS PrepareAndApplyPatches(void)
                     ++usedCaveCount;
                     g_Status.RvaCtxFromKframesSite = textRva + off5 + 0x0Eu;
                     g_Status.RvaCtxFromKframesCave = textRva + caveOff;
-                    g_Status.AppliedPatchMask |= RT81_PATCH_BIT_CTX_FROM_KFRAMES;
+                    g_Status.AppliedPatchMask |= CANCHAN_PATCH_BIT_CTX_FROM_KFRAMES;
                 }
             }
         }
@@ -982,7 +982,7 @@ static NTSTATUS PrepareAndApplyPatches(void)
     st = ExecuteBatch(g_CaveEntries, g_CaveCount, FALSE);
     if (!NT_SUCCESS(st)) {
         DbgPrintEx(DPFLTR_IHVDRIVER_ID, DPFLTR_ERROR_LEVEL,
-                   "[Rt81A32] Failed to write stub caves: 0x%08X\n", (unsigned)st);
+                   "[Canchan] Failed to write stub caves: 0x%08X\n", (unsigned)st);
         return st;
     }
 
@@ -990,7 +990,7 @@ static NTSTATUS PrepareAndApplyPatches(void)
     st = ExecuteBatch(g_SiteEntries, g_SiteCount, FALSE);
     if (!NT_SUCCESS(st)) {
         DbgPrintEx(DPFLTR_IHVDRIVER_ID, DPFLTR_ERROR_LEVEL,
-                   "[Rt81A32] Failed to apply patch sites: 0x%08X\n", (unsigned)st);
+                   "[Canchan] Failed to apply patch sites: 0x%08X\n", (unsigned)st);
         (void)ExecuteBatch(g_CaveEntries, g_CaveCount, TRUE);
         return st;
     }
@@ -1016,12 +1016,12 @@ static NTSTATUS DispatchDeviceControl(PDEVICE_OBJECT DeviceObject, PIRP Irp)
 
     UNREFERENCED_PARAMETER(DeviceObject);
 
-    if (irpSp->Parameters.DeviceIoControl.IoControlCode == IOCTL_RT81_A32_GET_STATUS) {
-        if (irpSp->Parameters.DeviceIoControl.OutputBufferLength < sizeof(RT81_A32_STATUS)) {
+    if (irpSp->Parameters.DeviceIoControl.IoControlCode == IOCTL_CANCHAN_GET_STATUS) {
+        if (irpSp->Parameters.DeviceIoControl.OutputBufferLength < sizeof(CANCHAN_STATUS)) {
             status = STATUS_BUFFER_TOO_SMALL;
         } else {
-            KCopyBytes(Irp->AssociatedIrp.SystemBuffer, &g_Status, sizeof(RT81_A32_STATUS));
-            info = sizeof(RT81_A32_STATUS);
+            KCopyBytes(Irp->AssociatedIrp.SystemBuffer, &g_Status, sizeof(CANCHAN_STATUS));
+            info = sizeof(CANCHAN_STATUS);
             status = STATUS_SUCCESS;
         }
     }
@@ -1043,10 +1043,10 @@ static VOID DriverUnload(PDRIVER_OBJECT DriverObject)
         (void)ExecuteBatch(g_CaveEntries, g_CaveCount, TRUE);
         g_PatchesApplied = FALSE;
         DbgPrintEx(DPFLTR_IHVDRIVER_ID, DPFLTR_INFO_LEVEL,
-                   "[Rt81A32] All patches cleanly restored.\n");
+                   "[Canchan] All patches cleanly restored.\n");
     }
 
-    RtlInitUnicodeString(&dosName, RT81_A32_DOS_DEVICE_NAME);
+    RtlInitUnicodeString(&dosName, CANCHAN_DOS_DEVICE_NAME);
     IoDeleteSymbolicLink(&dosName);
     if (g_DeviceObject) {
         IoDeleteDevice(g_DeviceObject);
@@ -1064,7 +1064,7 @@ NTSTATUS DriverEntry(PDRIVER_OBJECT DriverObject, PUNICODE_STRING RegistryPath)
     UNREFERENCED_PARAMETER(RegistryPath);
 
     KZeroBytes(&g_Status, sizeof(g_Status));
-    g_Status.StructSize = sizeof(RT81_A32_STATUS);
+    g_Status.StructSize = sizeof(CANCHAN_STATUS);
     g_Status.ActiveCpus = KeQueryActiveProcessorCountEx(ALL_PROCESSOR_GROUPS);
 
     KZeroBytes(&ver, sizeof(ver));
@@ -1083,17 +1083,17 @@ NTSTATUS DriverEntry(PDRIVER_OBJECT DriverObject, PUNICODE_STRING RegistryPath)
 
     if (!g_Status.KdDebuggerEnabled) {
         DbgPrintEx(DPFLTR_IHVDRIVER_ID, DPFLTR_WARNING_LEVEL,
-                   "[Rt81A32] WARNING: KdDebuggerEnabled=0! PatchGuard (0x109) may fire unless booted with bcdedit /debug on.\n");
+                   "[Canchan] WARNING: KdDebuggerEnabled=0! PatchGuard (0x109) may fire unless booted with bcdedit /debug on.\n");
     }
 
-    RtlInitUnicodeString(&devName, RT81_A32_DEVICE_NAME);
-    RtlInitUnicodeString(&dosName, RT81_A32_DOS_DEVICE_NAME);
+    RtlInitUnicodeString(&devName, CANCHAN_DEVICE_NAME);
+    RtlInitUnicodeString(&dosName, CANCHAN_DOS_DEVICE_NAME);
 
     st = IoCreateDevice(DriverObject, 0, &devName, FILE_DEVICE_UNKNOWN,
                         FILE_DEVICE_SECURE_OPEN, FALSE, &g_DeviceObject);
     if (!NT_SUCCESS(st)) {
         DbgPrintEx(DPFLTR_IHVDRIVER_ID, DPFLTR_ERROR_LEVEL,
-                   "[Rt81A32] IoCreateDevice failed: 0x%08X\n", (unsigned)st);
+                   "[Canchan] IoCreateDevice failed: 0x%08X\n", (unsigned)st);
         return st;
     }
 
@@ -1118,7 +1118,7 @@ NTSTATUS DriverEntry(PDRIVER_OBJECT DriverObject, PUNICODE_STRING RegistryPath)
     }
 
     DbgPrintEx(DPFLTR_IHVDRIVER_ID, DPFLTR_INFO_LEVEL,
-               "[Rt81A32] Loaded OK: OS=%lu.%lu.%lu ntBase=0x%08X cpus=%lu kd=%lu mask=0x%X "
+               "[Canchan] Loaded OK: OS=%lu.%lu.%lu ntBase=0x%08X cpus=%lu kd=%lu mask=0x%X "
                "restore=0x%X/0x%X ctx=0x%X undef=0x%X->0x%X vfp=0x%X->0x%X\n",
                (unsigned long)g_Status.MajorVersion,
                (unsigned long)g_Status.MinorVersion,

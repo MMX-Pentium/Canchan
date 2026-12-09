@@ -1,5 +1,5 @@
 /*
- * Windows RT 8.1 (ARMv7 NT 6.3) A32 User-Mode Kernel Behavior Probe
+ * Canchan — Windows RT 8.1 (ARMv7 NT 6.3) A32 User-Mode Kernel Behavior Probe
  * Native ARMNT console executable (no PELauncher/WCECL required).
  *
  * Tests 4 critical properties of the Windows RT 8.1 kernel regarding A32 (T=0):
@@ -14,7 +14,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
-#include "../driver/rt81_a32_enabler.h"
+#include "../driver/canchan.h"
 
 static volatile int g_phase = 0;
 static volatile DWORD g_lastExcCode = 0;
@@ -106,7 +106,7 @@ static __attribute__((noinline)) uint32_t CallA32Safely(void* a32Code, uint32_t 
 int main(void)
 {
     (void)ProbeAbortReturn;
-    printf("=== Windows RT 8.1 A32 Kernel Behavior Probe ===\n");
+    printf("=== Canchan: Windows RT 8.1 A32 Kernel Behavior Probe ===\n");
     {
         typedef LONG (WINAPI *RtlGetVersion_t)(RTL_OSVERSIONINFOW*);
         HMODULE hNt = GetModuleHandleW(L"ntdll.dll");
@@ -124,18 +124,18 @@ int main(void)
         printf("IsWow64Process=%d\n", (int)wow64);
     }
 
-    /* Query Rt81A32Enabler kernel driver if loaded */
+    /* Query Canchan kernel driver if loaded */
     {
-        HANDLE hDev = CreateFileW(RT81_A32_USER_PATH, GENERIC_READ,
+        HANDLE hDev = CreateFileW(CANCHAN_USER_PATH, GENERIC_READ,
                                   FILE_SHARE_READ | FILE_SHARE_WRITE, NULL,
                                   OPEN_EXISTING, 0, NULL);
         if (hDev != INVALID_HANDLE_VALUE) {
-            RT81_A32_STATUS st;
+            CANCHAN_STATUS st;
             DWORD bytes = 0;
             memset(&st, 0, sizeof(st));
-            if (DeviceIoControl(hDev, IOCTL_RT81_A32_GET_STATUS, NULL, 0,
+            if (DeviceIoControl(hDev, IOCTL_CANCHAN_GET_STATUS, NULL, 0,
                                 &st, sizeof(st), &bytes, NULL) && bytes == sizeof(st)) {
-                printf("[Driver Rt81A32Enabler] LOADED: ntBase=0x%08lX cpus=%lu kd=%lu patchMask=0x%lX\n",
+                printf("[Driver Canchan] LOADED: ntBase=0x%08lX cpus=%lu kd=%lu patchMask=0x%lX\n",
                        (unsigned long)st.KernelBase, (unsigned long)st.ActiveCpus,
                        (unsigned long)st.KdDebuggerEnabled, (unsigned long)st.AppliedPatchMask);
                 printf("  RVAs: restoreTrap=0x%lX/0x%lX ctxToKframes=0x%lX->0x%lX undef=0x%lX->0x%lX vfp=0x%lX->0x%lX ctxFrom=0x%lX->0x%lX\n",
@@ -145,12 +145,12 @@ int main(void)
                        (unsigned long)st.RvaEnableVfpSite, (unsigned long)st.RvaEnableVfpCave,
                        (unsigned long)st.RvaCtxFromKframesSite, (unsigned long)st.RvaCtxFromKframesCave);
             } else {
-                printf("[Driver Rt81A32Enabler] Device open OK, IOCTL failed (gle=%lu)\n",
+                printf("[Driver Canchan] Device open OK, IOCTL failed (gle=%lu)\n",
                        (unsigned long)GetLastError());
             }
             CloseHandle(hDev);
         } else {
-            printf("[Driver Rt81A32Enabler] Not loaded (gle=%lu)\n", (unsigned long)GetLastError());
+            printf("[Driver Canchan] Not loaded (gle=%lu)\n", (unsigned long)GetLastError());
         }
     }
 
