@@ -56,3 +56,8 @@ canchan_ctl.bat test
 ```cmd
 canchan_ctl.bat stop
 ```
+
+## ライセンス・免責事項
+
+- 本プロジェクトは [MIT License](LICENSE) の下で提供されます。
+- カーネルモードドライバのため、環境差異や非対応ビルドの `ntoskrnl.exe` 等によって予期しない動作や BugCheck（BSOD）が発生する可能性があります。検証用環境にて自己責任でご利用ください。
