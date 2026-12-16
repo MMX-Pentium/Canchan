@@ -29,6 +29,7 @@ Windows RT 8.1 (`ARMNT 6.3.9600`, Surface RT 等) 上で **ユーザーモード
 
 - 本ドライバは **DSE（署名強制）回避や PatchGuard（KPP）回避機能を一切含みません**。
 - Windows RT 8.1 ARM32 では Kernel Patch Protection（PatchGuard / BugCheck `0x109`）が有効です。`bcdedit /debug on` に加えて、**実際にカーネルデバッガ（WinDbg）が接続された開発・検証環境（`KdDebuggerNotPresent == 0`）** での利用を前提としています（WinDbg 非接続時は数分後に `0x109` が発生します）。
+- カーネルデバッガが使用できない場合、PatchGuard無効化パッチの使用を検討してください( https://github.com/tandasat/meow 等)。
 - ロード前に環境に応じたテスト署名を行ってください。
 
 ## ビルド方法（Linux + `llvm-mingw`）
